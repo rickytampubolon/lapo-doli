@@ -1877,3 +1877,8 @@ a.side-brand:focus-visible,.ahead a.brandrow:focus-visible{outline:2px solid var
 .rincian > summary::-webkit-details-marker{display:none}
 .rincian > summary .chev{width:var(--ic-sm);height:var(--ic-sm);margin:0;transition:transform .18s ease}
 .rincian[open] > summary .chev{transform:rotate(180deg)}
+
+/* kartu menu ringkas: harga dan tombol satu baris di bawah */
+.ifoot .irow2{margin-top:0;min-width:0;flex-wrap:wrap}
+.ifoot{margin-top:var(--sp-2)}
+.ihead .ibody{justify-content:flex-start}

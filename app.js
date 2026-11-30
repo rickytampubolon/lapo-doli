@@ -272,8 +272,8 @@ function renderMenu(){
         <div class="sheet-f"><button type="button" class="btn" data-close>Selesai<span data-sub></span></button></div>
       </div>` : "";
     return `<div class="item ${off ? "off" : ""}" data-pid="${esc(p.id)}" data-po="${esc(act.id)}" style="--i:${i}">
-      <div class="ihead"><div class="ibody"><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p>${tagsHTML(p)}<div class="irow2"><span class="price">${priceTxt}</span>${off ? '<span class="left sold">Habis</span>' : rem != null && rem > 0 && rem <= 10 ? `<span class="left">sisa ${rem}</span>` : ""}</div></div>${thumb}</div>
-      <div class="ifoot">${custom ? `<span class="cust">${ic("settings")}Bisa disesuaikan</span>` : "<span></span>"}${ctl}</div>
+      <div class="ihead"><div class="ibody"><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p>${tagsHTML(p)}</div>${thumb}</div>
+      <div class="ifoot"><div class="irow2"><span class="price">${priceTxt}</span>${off ? '<span class="left sold">Habis</span>' : rem != null && rem > 0 && rem <= 10 ? `<span class="left">sisa ${rem}</span>` : ""}</div>${ctl}</div>
       ${sheet}${custom ? "" : note}</div>`;
   }).join("");
   syncMenuDom();
@@ -456,7 +456,8 @@ function renderStatic(){
 function renderReorder(){
   const snap = lsGet(LS.snap), mains = snap ? Object.keys(snap.cart).filter(k => !isAddonKey(k)).reduce((t, k) => t + snap.cart[k], 0) : 0;
   const show = screen === 1 && mains > 0 && !qtyTotal() && openPos().length > 0 && dbState === "ok";
-  $("reorder").hidden = !show; if (show) $("reorder-t").textContent = "Pesan seperti sebelumnya (" + mains + " porsi)";
+  const many = histList().length >= 2;
+  $("reorder").hidden = !show || many; if (show && !many) $("reorder-t").textContent = "Pesan seperti sebelumnya (" + mains + " porsi)";
   renderHist();
 }
 function syncQuick(){ const q = $("quick"); if (q) q.hidden = $("lastorder").hidden && $("reorder").hidden && $("hist").hidden; }
@@ -464,10 +465,10 @@ function syncQuick(){ const q = $("quick"); if (q) q.hidden = $("lastorder").hid
 const histList = () => { const l = lsGet(LS.hist); return Array.isArray(l) ? l.filter(x => x && x.snap && x.snap.cart) : []; };
 function pushHistory(entry){ const l = histList().filter(x => x.id !== entry.id); l.unshift(entry); lsSet(LS.hist, l.slice(0, 5)); }
 function renderHist(){
-  const el = $("hist"), list = histList().slice(1), show = screen === 1 && list.length > 0 && !qtyTotal() && openPos().length > 0 && dbState === "ok";
+  const el = $("hist"), list = histList(), show = screen === 1 && list.length >= 2 && !qtyTotal() && openPos().length > 0 && dbState === "ok";
   el.hidden = !show; if (!show) { if (el.open) el.open = false; syncQuick(); return; }
-  $("hist-t").textContent = "Pesanan sebelumnya (" + list.length + ")";
-  $("hist-list").innerHTML = list.map((x, i) => `<li><div class="hi"><b>${esc(x.when || "")}</b><small>${esc(x.summary || "")}</small></div><span class="hp">${rp(x.total || 0)}</span><button type="button" class="pillbtn" data-hist="${i + 1}">Pesan lagi</button></li>`).join("");
+  $("hist-t").textContent = "Pesan lagi dari pesanan sebelumnya";
+  $("hist-list").innerHTML = list.map((x, i) => `<li><div class="hi"><b>${esc(x.when || "")}</b><small>${esc(x.summary || "")}</small></div><span class="hp">${rp(x.total || 0)}</span><button type="button" class="pillbtn" data-hist="${i}">Pesan lagi</button></li>`).join("");
   syncQuick();
 }
 $("hist-list").addEventListener("click", e => { const b = e.target.closest("[data-hist]"); if (!b) return; const x = histList()[Number(b.dataset.hist)]; if (x) { reorder(x.snap); $("hist").open = false; } });
@@ -526,11 +527,8 @@ function checkClosings(){
   if (gone.length) { toast("PO " + gone.join(", ") + " sudah ditutup dan dihapus dari pesananmu"); if (screen === 2) { if (qtyTotal()) renderCheckout(); else go(1); } }
 }
 function updateSteps(n){
-  const bk = $("back1");
-  if (n === 2) { bk.setAttribute("role", "button"); bk.setAttribute("tabindex", "0"); bk.setAttribute("aria-label", "Kembali ke menu"); } else { bk.removeAttribute("role"); bk.removeAttribute("tabindex"); bk.removeAttribute("aria-label"); }
-  const mb = $("mb-back"); mb.setAttribute("aria-label", n === 3 ? "Ke beranda" : "Kembali ke menu");
+  $("mb-back").setAttribute("aria-label", n === 3 ? "Ke beranda" : "Kembali ke menu");
   $("mb-title").textContent = n === 3 ? "Bayar" : "Isi data";
-  document.querySelectorAll("#steps li").forEach((li, i) => { const k = i + 1; li.className = k < n ? "done" : k === n ? "now" : ""; li.querySelector("i").innerHTML = k < n ? ic("check") : String(k); li.setAttribute("aria-current", k === n ? "step" : "false"); });
 }
 function go(n){
   screen = n;
@@ -544,9 +542,7 @@ function go(n){
 $("next").onclick = () => { track("mulai_checkout", { porsi:qtyTotal() }); go(2); };
 $("addmore").onclick = () => go(1);
 /* di layar Data, langkah "Menu" di atas menjadi tombol kembali */
-$("back1").onclick = () => { if (screen === 2) go(1); };
-$("mb-back").onclick = () => { closeSheets(); if (screen === 2) go(1); else { setView("shop"); go(1); } };
-$("back1").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && screen === 2) { e.preventDefault(); go(1); } });
+$("mb-back").onclick = () => { closeSheets(); if (screen === 2) go(1); else if (screen === 3) { setView("shop"); leavePay(); } else { setView("shop"); go(1); } };
 
 const lineKey = (poId, l) => l.addon ? addonKey(poId, l.pid, l.addonId) : l.optIdx != null ? `${poId}::${l.pid}::${l.optIdx}` : `${poId}::${l.pid}`;
 function itemsHTML(gs){
@@ -894,10 +890,10 @@ function renderTracker(){
   renderTimeline({ recorded, cs, allCancel, allPaid, anyNo, pk });
   tr.innerHTML = placed.map((o, i) => {
     const c = cs[i], [lb, cl] = statusLabel({ fulfil:o.fulfil, payStatus:c.payStatus, status:c.status, proof:c.proof || placedProof });
-    return `<li><div><b>${esc(o.id)}</b><small><span class="nw">${ic("po")}${esc(dShort(o.poDate))}</span><span class="nw">${ic("clock")}${esc(o.hours || hours())}</span></small></div><span class="chip ${cl}">${lb}</span></li>`;
+    return `<li><div><b>${esc(o.id)}</b><small><span class="nw">${ic("po")}${esc(dShort(o.poDate))}</span><span class="nw">${ic("clock")}${esc(o.hours || hours())}</span></small></div>${$("tl").hidden ? `<span class="chip ${cl}">${lb}</span>` : ""}</li>`;
   }).join("");
 }
-$("again").onclick = () => {
+function leavePay(){
   for (const k in cart) delete cart[k];
   for (const k in itemNotes) delete itemNotes[k];
   unsubTrack(); placed = []; payVisible = false; $("notes").value = ""; saveCart(); renderLast();

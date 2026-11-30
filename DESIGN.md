@@ -168,10 +168,16 @@ Aturan:
 
 - **Label menu:** pil kecil berlatar `--soft` di bawah deskripsi, maksimal tiga, tiap label maksimal 18 huruf. Diatur admin di kolom Label (dengan pilihan cepat Babi, Ayam, Ikan, Pedas, Tidak pedas).
 - **Linimasa pesanan (halaman Bayar):** lima tahap, Dicatat, Bayar, Diproses, Diantar (atau Siap diambil), Selesai. Selesai berisi centang, tahap berjalan memakai lingkaran berisi titik, tahap berikutnya lingkaran kosong, dan pembayaran yang belum cocok memakai tanda merah. Linimasa disembunyikan kalau pesanan dibatalkan.
-- **Pesanan sebelumnya (beranda):** lima pesanan terakhir yang tersimpan di perangkat. Ditampilkan sebagai daftar lipat di kartu pesanan terakhir, tiap baris punya tombol Pesan lagi. Hanya muncul kalau ada lebih dari satu pesanan, keranjang kosong, dan ada PO terbuka.
+- **Pesan lagi (beranda):** satu baris saja. Kalau baru ada satu pesanan sebelumnya, barisnya "Pesan seperti sebelumnya" dan langsung mengisi keranjang. Kalau ada dua atau lebih, barisnya "Pesan lagi dari pesanan sebelumnya" yang membuka daftar sampai lima pesanan terakhir, masing-masing dengan tombol Pesan lagi.
 - **Alamat tersimpan (checkout):** sampai empat alamat antar terakhir sebagai pil yang bisa digeser, dengan tombol hapus kecil. Muncul kalau ada dua alamat atau lebih.
 - **Istilah:** di sisi pembeli selalu "Nomor WhatsApp", bukan "No. HP" atau "Nomor HP".
 
 ## Anti zoom di HP
 
 iPhone memperbesar halaman sendiri saat kolom isian diketuk kalau teksnya di bawah 16px. Aturannya: semua `input`, `select`, dan `textarea` di layar HP minimal 16px (17px di sisi pembeli). Ini dijaga oleh blok "Anti zoom di HP" paling bawah `style.css` (dengan `!important`, supaya gaya padat di admin tidak mengalahkannya). Tombol dan tautan memakai `touch-action: manipulation` supaya ketukan dua kali tidak memperbesar halaman. Jangan memakai `maximum-scale=1` di viewport, karena itu mematikan cubit untuk memperbesar bagi pengguna yang membutuhkannya.
+
+## Prinsip ringkas
+
+- **Satu tindakan, satu tombol.** Jangan ada dua tombol yang melakukan hal sama di satu layar. Contoh: di halaman Bayar, tombol kembali sudah membawa ke beranda, jadi tidak ada tombol "Pesan lagi" terpisah.
+- **Satu informasi, satu tempat.** Status pesanan di halaman Bayar ditunjukkan linimasa, jadi baris nomor pesanan tidak mengulang lencana status.
+- **Kartu menu:** nama, deskripsi, dan label di atas, lalu harga dan tombol Tambah dalam satu baris di bawah. Tidak ada teks penjelas seperti "Bisa disesuaikan", karena lembar pilihan sudah menjelaskan sendiri.
