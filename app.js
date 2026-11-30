@@ -394,11 +394,11 @@ let mapsUrl = "";   // tautan Google Maps dari alamat yang dipilih pembeli
 const addrNorm = t => String(t || "").toLowerCase().replace(/\s+/g, " ").trim();
 const addrList = () => { const l = lsGet(LS.addrs); return Array.isArray(l) ? l.filter(x => x && x.alamat) : []; };
 function saveAddress(a){ const l = addrList().filter(x => addrNorm(x.alamat) !== addrNorm(a.alamat)); l.unshift({ alamat:String(a.alamat).slice(0, 300), area:a.area || "", maps:mapsSafe(a.maps) ? a.maps : "", q:a.q || "" }); lsSet(LS.addrs, l.slice(0, 4)); }
-const addrLabel = a => String(a.q || a.alamat).split(",")[0].trim().slice(0, 26);
+const addrLabel = a => String(a.q || a.alamat).split(",")[0].trim().slice(0, 60);
 function renderSavedAddrs(){
   const el = $("addr-saved"), l = addrList(), cur = addrNorm($("alamat").value);
   el.hidden = l.length < 2 || isPick(); if (el.hidden) return;
-  el.innerHTML = '<span class="saved-l">Alamat tersimpan</span><div class="saved-r">' + l.map((a, i) => `<span class="sv${addrNorm(a.alamat) === cur ? " on" : ""}"><button type="button" data-addr="${i}">${ic("pin")}${esc(addrLabel(a))}</button><button type="button" class="x" data-addr-del="${i}" aria-label="Hapus alamat ${esc(addrLabel(a))}">${ic("x")}</button></span>`).join("") + "</div>";
+  el.innerHTML = '<span class="saved-l">Alamat tersimpan</span><div class="saved-r">' + l.map((a, i) => `<span class="sv${addrNorm(a.alamat) === cur ? " on" : ""}"><button type="button" data-addr="${i}" title="${esc(a.alamat)}">${ic("pin")}<span class="svt">${esc(addrLabel(a))}</span></button><button type="button" class="x" data-addr-del="${i}" aria-label="Hapus alamat ${esc(addrLabel(a))}">${ic("x")}</button></span>`).join("") + "</div>";
 }
 $("addr-saved").addEventListener("click", e => {
   const d = e.target.closest("[data-addr-del]"), u = e.target.closest("[data-addr]"), l = addrList();
@@ -894,7 +894,7 @@ function renderTracker(){
   renderTimeline({ recorded, cs, allCancel, allPaid, anyNo, pk });
   tr.innerHTML = placed.map((o, i) => {
     const c = cs[i], [lb, cl] = statusLabel({ fulfil:o.fulfil, payStatus:c.payStatus, status:c.status, proof:c.proof || placedProof });
-    return `<li><div><b>${esc(o.id)}</b><small>${ic("po")}${esc(dShort(o.poDate))}${ic("clock")}${esc(o.hours || hours())}</small></div><span class="chip ${cl}">${lb}</span></li>`;
+    return `<li><div><b>${esc(o.id)}</b><small><span class="nw">${ic("po")}${esc(dShort(o.poDate))}</span><span class="nw">${ic("clock")}${esc(o.hours || hours())}</span></small></div><span class="chip ${cl}">${lb}</span></li>`;
   }).join("");
 }
 $("again").onclick = () => {
