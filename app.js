@@ -269,7 +269,7 @@ function renderMenu(){
           ${addsHTML ? `<div class="sg">${addsHTML}</div>` : ""}
           ${note ? `<div class="sg"><div class="sg-h"><b>Catatan</b></div>${note}</div>` : ""}
         </div>
-        <div class="sheet-f"><button type="button" class="btn" data-close>Selesai<span data-sub></span></button></div>
+        <div class="sheet-f"><button type="button" class="btn" data-close><span>Selesai</span><span class="subamt" data-sub></span></button></div>
       </div>` : "";
     return `<div class="item ${off ? "off" : ""}" data-pid="${esc(p.id)}" data-po="${esc(act.id)}" style="--i:${i}">
       <div class="ihead"><div class="ibody"><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p>${tagsHTML(p)}</div>${thumb}</div>
@@ -296,7 +296,7 @@ function syncMenuDom(){
     const q = mainQty(po, pid);
     it.classList.toggle("open", open); btn.setAttribute("aria-expanded", String(open));
     btn.textContent = q > 0 ? q + " porsi" : "Tambah"; btn.classList.toggle("has", q > 0);
-    const sub = it.querySelector("[data-sub]"); if (sub) sub.textContent = q > 0 ? " - " + rp(itemSubtotal(po, pid)) : "";
+    const sub = it.querySelector("[data-sub]"); if (sub) sub.textContent = q > 0 ? rp(itemSubtotal(po, pid)) : "";
   });
   const anyOpen = openItems.size > 0; $("scrim").hidden = !anyOpen; document.body.classList.toggle("sheet-open", anyOpen);
 }
@@ -820,7 +820,6 @@ function gPick(i){
   $("area").value = s.area || ""; $("alamat").value = s.full.slice(0, 300);
   mapsUrl = Number.isFinite(s.lat) && Number.isFinite(s.lon) ? `https://www.google.com/maps/search/?api=1&query=${s.lat.toFixed(6)},${s.lon.toFixed(6)}` : "";
   ["e-area", "e-alamat"].forEach(k => { $(k).textContent = ""; }); showAddrHint(true); saveCust(); track("alamat_peta");
-  if (!s.area) { $("e-area").textContent = "Pilih wilayah Jakarta."; $("area").focus(); }
 }
 {
   $("addr-search").hidden = false;
@@ -2247,7 +2246,7 @@ $("ck-go").onclick = async () => {
   try {
     const rows = await api.trackOrders(ids, hp);
     out.innerHTML = rows.length ? rows.map(r => { const [lb, cl] = statusLabel({ fulfil:r.fulfil, payStatus:r.pay_status, status:r.status, proof:!!r.has_proof });
-      return `<li><div><b>${esc(r.id)}</b><small>${esc(dShort(r.po_date))} · ${r.fulfil === "ambil" ? "Ambil" : "Antar"} jam ${esc(r.hours)}</small></div><span class="chip ${cl}">${lb}</span></li>`; }).join("")
+      return `<li><div><b>${esc(r.id)}</b><small><span class="nw">${ic("po")}${r.fulfil === "ambil" ? "Ambil" : "Antar"} ${esc(dShort(r.po_date))}</span><span class="nw">${ic("clock")}${esc(r.hours)}</span></small></div><span class="chip ${cl}">${lb}</span></li>`; }).join("")
       : '<li><div class="note">Pesanan tidak ditemukan. Periksa nomor pesanan dan nomor WhatsApp yang dipakai saat memesan.</div></li>';
   } catch (e) { $("ck-err").textContent = "Belum bisa memeriksa. Coba lagi sebentar lagi."; }
   $("ck-go").disabled = false;
@@ -2312,7 +2311,6 @@ async function init(){
   setInterval(checkClosings, 15000); document.addEventListener("visibilitychange", checkClosings);
   const q = new URLSearchParams(location.search), hasTokens = /access_token|refresh_token|error_description/.test(location.hash);
   const wantAdmin = IS_ADMIN_URL || location.hash === "#admin" || !!q.get("admin");
-  if (!wantAdmin && !hasTokens) funnelLog("kunjungan");
   if (wantAdmin && !hasTokens) setView("admin");
   /* tautan status: /?cek=2511-09 membuka Bantuan dengan nomor pesanan terisi (dan langsung memeriksa bila nomor HP sudah tersimpan) */
   const cek = q.get("cek");
@@ -2325,6 +2323,7 @@ async function init(){
   await Promise.all([refreshProducts(), refreshPos(), refreshSettings()]);
   subscribeRealtime();
   const { data } = await sb.auth.getSession();
+  if (!wantAdmin && !hasTokens && !data.session) funnelLog("kunjungan");
   await applySession(data.session);
   sb.auth.onAuthStateChange((ev, s) => { setTimeout(() => applySession(s), 0); });
   if (wantAdmin) { history.replaceState(null, "", location.pathname + "#admin"); setView("admin"); }

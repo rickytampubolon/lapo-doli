@@ -1882,3 +1882,8 @@ a.side-brand:focus-visible,.ahead a.brandrow:focus-visible{outline:2px solid var
 .ifoot .irow2{margin-top:0;min-width:0;flex-wrap:wrap}
 .ifoot{margin-top:var(--sp-2)}
 .ihead .ibody{justify-content:flex-start}
+
+/* tombol Selesai di lembar pilihan: label dan harga dipisah garis tipis */
+.sheet-f .btn{gap:10px}
+.sheet-f .btn .subamt:empty{display:none}
+.sheet-f .btn .subamt{padding-left:10px;border-left:1px solid rgba(255,250,243,.45);font-variant-numeric:tabular-nums}
