@@ -269,11 +269,11 @@ function renderMenu(){
           ${addsHTML ? `<div class="sg">${addsHTML}</div>` : ""}
           ${note ? `<div class="sg"><div class="sg-h"><b>Catatan</b></div>${note}</div>` : ""}
         </div>
-        <div class="sheet-f"><button type="button" class="btn" data-close>Selesai<span data-sub></span></button></div>
+        <div class="sheet-f"><button type="button" class="btn" data-close><span>Selesai</span><span class="subamt" data-sub></span></button></div>
       </div>` : "";
     return `<div class="item ${off ? "off" : ""}" data-pid="${esc(p.id)}" data-po="${esc(act.id)}" style="--i:${i}">
-      <div class="ihead"><div class="ibody"><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p>${tagsHTML(p)}<div class="irow2"><span class="price">${priceTxt}</span>${off ? '<span class="left sold">Habis</span>' : rem != null && rem > 0 && rem <= 10 ? `<span class="left">sisa ${rem}</span>` : ""}</div></div>${thumb}</div>
-      <div class="ifoot">${custom ? `<span class="cust">${ic("settings")}Bisa disesuaikan</span>` : "<span></span>"}${ctl}</div>
+      <div class="ihead"><div class="ibody"><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p>${tagsHTML(p)}</div>${thumb}</div>
+      <div class="ifoot"><div class="irow2"><span class="price">${priceTxt}</span>${off ? '<span class="left sold">Habis</span>' : rem != null && rem > 0 && rem <= 10 ? `<span class="left">sisa ${rem}</span>` : ""}</div>${ctl}</div>
       ${sheet}${custom ? "" : note}</div>`;
   }).join("");
   syncMenuDom();
@@ -296,7 +296,7 @@ function syncMenuDom(){
     const q = mainQty(po, pid);
     it.classList.toggle("open", open); btn.setAttribute("aria-expanded", String(open));
     btn.textContent = q > 0 ? q + " porsi" : "Tambah"; btn.classList.toggle("has", q > 0);
-    const sub = it.querySelector("[data-sub]"); if (sub) sub.textContent = q > 0 ? " - " + rp(itemSubtotal(po, pid)) : "";
+    const sub = it.querySelector("[data-sub]"); if (sub) sub.textContent = q > 0 ? rp(itemSubtotal(po, pid)) : "";
   });
   const anyOpen = openItems.size > 0; $("scrim").hidden = !anyOpen; document.body.classList.toggle("sheet-open", anyOpen);
 }
@@ -394,11 +394,11 @@ let mapsUrl = "";   // tautan Google Maps dari alamat yang dipilih pembeli
 const addrNorm = t => String(t || "").toLowerCase().replace(/\s+/g, " ").trim();
 const addrList = () => { const l = lsGet(LS.addrs); return Array.isArray(l) ? l.filter(x => x && x.alamat) : []; };
 function saveAddress(a){ const l = addrList().filter(x => addrNorm(x.alamat) !== addrNorm(a.alamat)); l.unshift({ alamat:String(a.alamat).slice(0, 300), area:a.area || "", maps:mapsSafe(a.maps) ? a.maps : "", q:a.q || "" }); lsSet(LS.addrs, l.slice(0, 4)); }
-const addrLabel = a => String(a.q || a.alamat).split(",")[0].trim().slice(0, 26);
+const addrLabel = a => String(a.q || a.alamat).split(",")[0].trim().slice(0, 60);
 function renderSavedAddrs(){
   const el = $("addr-saved"), l = addrList(), cur = addrNorm($("alamat").value);
   el.hidden = l.length < 2 || isPick(); if (el.hidden) return;
-  el.innerHTML = '<span class="saved-l">Alamat tersimpan</span><div class="saved-r">' + l.map((a, i) => `<span class="sv${addrNorm(a.alamat) === cur ? " on" : ""}"><button type="button" data-addr="${i}">${ic("pin")}${esc(addrLabel(a))}</button><button type="button" class="x" data-addr-del="${i}" aria-label="Hapus alamat ${esc(addrLabel(a))}">${ic("x")}</button></span>`).join("") + "</div>";
+  el.innerHTML = '<span class="saved-l">Alamat tersimpan</span><div class="saved-r">' + l.map((a, i) => `<span class="sv${addrNorm(a.alamat) === cur ? " on" : ""}"><button type="button" data-addr="${i}" title="${esc(a.alamat)}">${ic("pin")}<span class="svt">${esc(addrLabel(a))}</span></button><button type="button" class="x" data-addr-del="${i}" aria-label="Hapus alamat ${esc(addrLabel(a))}">${ic("x")}</button></span>`).join("") + "</div>";
 }
 $("addr-saved").addEventListener("click", e => {
   const d = e.target.closest("[data-addr-del]"), u = e.target.closest("[data-addr]"), l = addrList();
@@ -456,7 +456,8 @@ function renderStatic(){
 function renderReorder(){
   const snap = lsGet(LS.snap), mains = snap ? Object.keys(snap.cart).filter(k => !isAddonKey(k)).reduce((t, k) => t + snap.cart[k], 0) : 0;
   const show = screen === 1 && mains > 0 && !qtyTotal() && openPos().length > 0 && dbState === "ok";
-  $("reorder").hidden = !show; if (show) $("reorder-t").textContent = "Pesan seperti sebelumnya (" + mains + " porsi)";
+  const many = histList().length >= 2;
+  $("reorder").hidden = !show || many; if (show && !many) $("reorder-t").textContent = "Pesan seperti sebelumnya (" + mains + " porsi)";
   renderHist();
 }
 function syncQuick(){ const q = $("quick"); if (q) q.hidden = $("lastorder").hidden && $("reorder").hidden && $("hist").hidden; }
@@ -464,10 +465,10 @@ function syncQuick(){ const q = $("quick"); if (q) q.hidden = $("lastorder").hid
 const histList = () => { const l = lsGet(LS.hist); return Array.isArray(l) ? l.filter(x => x && x.snap && x.snap.cart) : []; };
 function pushHistory(entry){ const l = histList().filter(x => x.id !== entry.id); l.unshift(entry); lsSet(LS.hist, l.slice(0, 5)); }
 function renderHist(){
-  const el = $("hist"), list = histList().slice(1), show = screen === 1 && list.length > 0 && !qtyTotal() && openPos().length > 0 && dbState === "ok";
+  const el = $("hist"), list = histList(), show = screen === 1 && list.length >= 2 && !qtyTotal() && openPos().length > 0 && dbState === "ok";
   el.hidden = !show; if (!show) { if (el.open) el.open = false; syncQuick(); return; }
-  $("hist-t").textContent = "Pesanan sebelumnya (" + list.length + ")";
-  $("hist-list").innerHTML = list.map((x, i) => `<li><div class="hi"><b>${esc(x.when || "")}</b><small>${esc(x.summary || "")}</small></div><span class="hp">${rp(x.total || 0)}</span><button type="button" class="pillbtn" data-hist="${i + 1}">Pesan lagi</button></li>`).join("");
+  $("hist-t").textContent = "Pesan lagi dari pesanan sebelumnya";
+  $("hist-list").innerHTML = list.map((x, i) => `<li><div class="hi"><b>${esc(x.when || "")}</b><small>${esc(x.summary || "")}</small></div><span class="hp">${rp(x.total || 0)}</span><button type="button" class="pillbtn" data-hist="${i}">Pesan lagi</button></li>`).join("");
   syncQuick();
 }
 $("hist-list").addEventListener("click", e => { const b = e.target.closest("[data-hist]"); if (!b) return; const x = histList()[Number(b.dataset.hist)]; if (x) { reorder(x.snap); $("hist").open = false; } });
@@ -526,11 +527,8 @@ function checkClosings(){
   if (gone.length) { toast("PO " + gone.join(", ") + " sudah ditutup dan dihapus dari pesananmu"); if (screen === 2) { if (qtyTotal()) renderCheckout(); else go(1); } }
 }
 function updateSteps(n){
-  const bk = $("back1");
-  if (n === 2) { bk.setAttribute("role", "button"); bk.setAttribute("tabindex", "0"); bk.setAttribute("aria-label", "Kembali ke menu"); } else { bk.removeAttribute("role"); bk.removeAttribute("tabindex"); bk.removeAttribute("aria-label"); }
-  const mb = $("mb-back"); mb.setAttribute("aria-label", n === 3 ? "Ke beranda" : "Kembali ke menu");
+  $("mb-back").setAttribute("aria-label", n === 3 ? "Ke beranda" : "Kembali ke menu");
   $("mb-title").textContent = n === 3 ? "Bayar" : "Isi data";
-  document.querySelectorAll("#steps li").forEach((li, i) => { const k = i + 1; li.className = k < n ? "done" : k === n ? "now" : ""; li.querySelector("i").innerHTML = k < n ? ic("check") : String(k); li.setAttribute("aria-current", k === n ? "step" : "false"); });
 }
 function go(n){
   screen = n;
@@ -544,9 +542,7 @@ function go(n){
 $("next").onclick = () => { track("mulai_checkout", { porsi:qtyTotal() }); go(2); };
 $("addmore").onclick = () => go(1);
 /* di layar Data, langkah "Menu" di atas menjadi tombol kembali */
-$("back1").onclick = () => { if (screen === 2) go(1); };
-$("mb-back").onclick = () => { closeSheets(); if (screen === 2) go(1); else { setView("shop"); go(1); } };
-$("back1").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && screen === 2) { e.preventDefault(); go(1); } });
+$("mb-back").onclick = () => { closeSheets(); if (screen === 2) go(1); else if (screen === 3) { setView("shop"); leavePay(); } else { setView("shop"); go(1); } };
 
 const lineKey = (poId, l) => l.addon ? addonKey(poId, l.pid, l.addonId) : l.optIdx != null ? `${poId}::${l.pid}::${l.optIdx}` : `${poId}::${l.pid}`;
 function itemsHTML(gs){
@@ -824,7 +820,6 @@ function gPick(i){
   $("area").value = s.area || ""; $("alamat").value = s.full.slice(0, 300);
   mapsUrl = Number.isFinite(s.lat) && Number.isFinite(s.lon) ? `https://www.google.com/maps/search/?api=1&query=${s.lat.toFixed(6)},${s.lon.toFixed(6)}` : "";
   ["e-area", "e-alamat"].forEach(k => { $(k).textContent = ""; }); showAddrHint(true); saveCust(); track("alamat_peta");
-  if (!s.area) { $("e-area").textContent = "Pilih wilayah Jakarta."; $("area").focus(); }
 }
 {
   $("addr-search").hidden = false;
@@ -894,10 +889,10 @@ function renderTracker(){
   renderTimeline({ recorded, cs, allCancel, allPaid, anyNo, pk });
   tr.innerHTML = placed.map((o, i) => {
     const c = cs[i], [lb, cl] = statusLabel({ fulfil:o.fulfil, payStatus:c.payStatus, status:c.status, proof:c.proof || placedProof });
-    return `<li><div><b>${esc(o.id)}</b><small>${ic("po")}${esc(dShort(o.poDate))}${ic("clock")}${esc(o.hours || hours())}</small></div><span class="chip ${cl}">${lb}</span></li>`;
+    return `<li><div><b>${esc(o.id)}</b><small><span class="nw">${ic("po")}${esc(dShort(o.poDate))}</span><span class="nw">${ic("clock")}${esc(o.hours || hours())}</span></small></div>${$("tl").hidden ? `<span class="chip ${cl}">${lb}</span>` : ""}</li>`;
   }).join("");
 }
-$("again").onclick = () => {
+function leavePay(){
   for (const k in cart) delete cart[k];
   for (const k in itemNotes) delete itemNotes[k];
   unsubTrack(); placed = []; payVisible = false; $("notes").value = ""; saveCart(); renderLast();
@@ -1288,6 +1283,8 @@ function openNew(){
   newOpen = true; for (const k in mcart) delete mcart[k];
   $("a-orders").hidden = true; $("a-new").hidden = false; renderNewForm();
 }
+/* ketuk logo Lapo Doli di admin: kembali ke halaman Pesanan */
+document.querySelectorAll("[data-admin-home]").forEach(l => { l.onclick = e => { e.preventDefault(); if (newOpen) closeNew(); setTab("orders"); window.scrollTo({ top:0 }); }; });
 function closeNew(){ newOpen = false; $("a-new").hidden = true; $("a-orders").hidden = false; renderAdminOrders(); }
 function renderNewForm(){
   const pl = [...(pos || [])].sort((a, b) => String(a.date).localeCompare(String(b.date))), list = products || [];
@@ -2154,7 +2151,27 @@ function renderGate(){
   $("gate-send").onclick = sendMagic; mountTurnstile(); if (magicNext > Date.now()) startCooldown();
   $("gate-email").addEventListener("keydown", e => { if (e.key === "Enter") sendMagic(); });
 }
-let magicNext = 0, cdTimer = null;
+let magicNext = 0, cdTimer = null, codeTries = 0, codeBusy = false;
+/* masuk dengan kode 6 angka dari email (berguna di aplikasi iPhone, karena link email terbuka di Safari) */
+async function verifyCode(email){
+  if (codeBusy) return;
+  const code = String($("gate-code").value || "").replace(/\D/g, ""), err = $("gate-cerr");
+  if (code.length !== 6) { err.textContent = "Isi 6 angka kode dari email."; return; }
+  if (codeTries >= 5) { err.textContent = "Terlalu banyak percobaan. Pilih Pakai email lain untuk meminta kode baru."; return; }
+  codeBusy = true; err.textContent = ""; $("gate-verify").disabled = true; $("gate-verify").textContent = "Memeriksa...";
+  let error = null;
+  try { ({ error } = await sb.auth.verifyOtp({ email, token:code, type:"email" })); } catch (e) { error = e || new Error("x"); }
+  codeBusy = false;
+  if (error) {
+    const b = $("gate-verify"); if (!b) return;
+    const net = error.status === 0 || /fetch|network/i.test(String(error.message || ""));
+    if (!net) codeTries++;
+    b.disabled = false; b.textContent = "Masuk";
+    err.textContent = net ? "Belum tersambung. Periksa koneksi lalu coba lagi." : codeTries >= 5 ? "Terlalu banyak percobaan. Pilih Pakai email lain untuk meminta kode baru." : "Kode salah atau sudah kedaluwarsa.";
+    const c = $("gate-code"); if (c) { c.value = ""; c.focus({ preventScroll:true }); }
+  }
+  /* kalau berhasil, onAuthStateChange memasang sesi dan layar admin terbuka sendiri */
+}
 /* hitung mundur jeda kirim ulang: tombol nonaktif dan angkanya berjalan tiap detik */
 function startCooldown(){
   clearInterval(cdTimer);
@@ -2194,8 +2211,18 @@ async function sendMagic(){
   if (error && !unknown) { $("gate-send").disabled = false; err.textContent = "Link belum terkirim. Periksa koneksi lalu coba lagi."; return; }
   magicNext = Date.now() + 60000;
   /* pesan sama untuk email yang dikenal maupun tidak, supaya daftar admin tidak bisa ditebak */
-  $("admin-gate").innerHTML = `<div class="card"><h3>Cek email Anda</h3><p class="fhint" style="margin:0">Kalau ${esc(email)} terdaftar sebagai admin, link masuk sudah dikirim. Cek juga folder spam.</p><button class="btn line sm" id="gate-back" type="button" style="margin-top:12px">Pakai email lain</button></div>`;
+  codeTries = 0;
+  $("admin-gate").innerHTML = `<div class="card"><h3>Cek email Anda</h3><p class="fhint" style="margin:0">Kalau ${esc(email)} terdaftar sebagai admin, link masuk dan kode 6 angka sudah dikirim. Ketuk link di email, atau ketik kodenya di bawah. Cek juga folder spam.</p>
+    <label class="fl" for="gate-code" style="margin-top:14px">Kode 6 angka</label>
+    <input type="text" id="gate-code" class="codein" inputmode="numeric" pattern="[0-9]*" maxlength="7" autocomplete="one-time-code" placeholder="123456" aria-describedby="gate-cerr">
+    <div class="err" id="gate-cerr" role="alert"></div>
+    <button class="btn" id="gate-verify" type="button" style="margin-top:6px">Masuk</button>
+    <button class="btn line sm" id="gate-back" type="button" style="margin-top:12px">Pakai email lain</button></div>`;
   $("gate-back").onclick = renderGate;
+  $("gate-verify").onclick = () => verifyCode(email);
+  $("gate-code").addEventListener("input", e => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); e.target.value = v; if (v.length === 6) verifyCode(email); });
+  $("gate-code").addEventListener("keydown", e => { if (e.key === "Enter") verifyCode(email); });
+  setTimeout(() => { const c = $("gate-code"); if (c) c.focus({ preventScroll:true }); }, 150);
 }
 async function signOut(){ try { await sb.auth.signOut(); } catch (e) {} await applySession(null); }
 $("logout").onclick = signOut;
@@ -2219,7 +2246,7 @@ $("ck-go").onclick = async () => {
   try {
     const rows = await api.trackOrders(ids, hp);
     out.innerHTML = rows.length ? rows.map(r => { const [lb, cl] = statusLabel({ fulfil:r.fulfil, payStatus:r.pay_status, status:r.status, proof:!!r.has_proof });
-      return `<li><div><b>${esc(r.id)}</b><small>${esc(dShort(r.po_date))} · ${r.fulfil === "ambil" ? "Ambil" : "Antar"} jam ${esc(r.hours)}</small></div><span class="chip ${cl}">${lb}</span></li>`; }).join("")
+      return `<li><div><b>${esc(r.id)}</b><small><span class="nw">${ic("po")}${r.fulfil === "ambil" ? "Ambil" : "Antar"} ${esc(dShort(r.po_date))}</span><span class="nw">${ic("clock")}${esc(r.hours)}</span></small></div><span class="chip ${cl}">${lb}</span></li>`; }).join("")
       : '<li><div class="note">Pesanan tidak ditemukan. Periksa nomor pesanan dan nomor WhatsApp yang dipakai saat memesan.</div></li>';
   } catch (e) { $("ck-err").textContent = "Belum bisa memeriksa. Coba lagi sebentar lagi."; }
   $("ck-go").disabled = false;
@@ -2284,7 +2311,6 @@ async function init(){
   setInterval(checkClosings, 15000); document.addEventListener("visibilitychange", checkClosings);
   const q = new URLSearchParams(location.search), hasTokens = /access_token|refresh_token|error_description/.test(location.hash);
   const wantAdmin = IS_ADMIN_URL || location.hash === "#admin" || !!q.get("admin");
-  if (!wantAdmin && !hasTokens) funnelLog("kunjungan");
   if (wantAdmin && !hasTokens) setView("admin");
   /* tautan status: /?cek=2511-09 membuka Bantuan dengan nomor pesanan terisi (dan langsung memeriksa bila nomor HP sudah tersimpan) */
   const cek = q.get("cek");
@@ -2297,6 +2323,7 @@ async function init(){
   await Promise.all([refreshProducts(), refreshPos(), refreshSettings()]);
   subscribeRealtime();
   const { data } = await sb.auth.getSession();
+  if (!wantAdmin && !hasTokens && !data.session) funnelLog("kunjungan");
   await applySession(data.session);
   sb.auth.onAuthStateChange((ev, s) => { setTimeout(() => applySession(s), 0); });
   if (wantAdmin) { history.replaceState(null, "", location.pathname + "#admin"); setView("admin"); }
