@@ -7,6 +7,12 @@ const relDay = d => { const diff = Math.round((Date.parse(d + "T00:00:00Z") - Da
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 const LOAD_MS = 8000;
 /* tampilan admin bisa dibuka lewat /admin, ?admin=1, atau #admin. Di tampilan admin, aplikasi yang dipasang memakai manifest admin sendiri. */
+/* tombol ajak teman: sembunyi saat menggulir ke bawah atau mengetik, muncul lagi saat menggulir ke atas */
+(() => { let y = scrollY, typing = false; const set = () => document.body && document.body.classList.toggle("fab-hide", typing || (scrollY > 120 && scrollY > y));
+  addEventListener("scroll", () => { const ny = scrollY; if (Math.abs(ny - y) < 6) return; document.body.classList.toggle("fab-hide", typing || (ny > 120 && ny > y)); y = ny; }, { passive:true });
+  addEventListener("focusin", e => { if (e.target.matches && e.target.matches("input:not([type=radio]):not([type=checkbox]):not([type=file]),textarea,select")) { typing = true; set(); } });
+  addEventListener("focusout", () => { typing = false; setTimeout(set, 0); });
+})();
 const IS_ADMIN_URL = /^\/admin\/?$/.test(location.pathname) || /[?&]admin=/.test(location.search) || location.hash === "#admin";
 if (IS_ADMIN_URL) {
   try {
@@ -1891,7 +1897,7 @@ function renderSales(){
   const waitSum = wait.reduce((a, o) => a + o.total, 0);
 
   const poVal = po => live.filter(o => o.poId === po.id && inBasis(o)).reduce((t, o) => t + foodOf(o), 0);
-  const refPo = salesPo !== "semua" ? poSorted.find(p => p.id === salesPo) : withOrders[withOrders.length - 1], refIdx = refPo ? withOrders.findIndex(p => p.id === refPo.id) : -1, prevPo = refIdx > 0 ? withOrders[refIdx - 1] : null;
+  const refPo = salesPo !== "semua" ? poSorted.find(p => p.id === salesPo) : ([...withOrders].reverse().find(p => poVal(p) > 0) || withOrders[withOrders.length - 1]), refIdx = refPo ? withOrders.findIndex(p => p.id === refPo.id) : -1, prevPo = refIdx > 0 ? withOrders[refIdx - 1] : null;
   const cmpTile = prevPo && poVal(prevPo) > 0 ? (() => { const d = Math.round((poVal(refPo) - poVal(prevPo)) / poVal(prevPo) * 100); return `<div class="tile"><span>Dibanding PO sebelumnya</span><b class="${d >= 0 ? "up" : "down"}">${d >= 0 ? "+" : ""}${d}%</b><small>${rp(poVal(refPo))} vs ${rp(poVal(prevPo))} (${esc(dShort(prevPo.date))})</small></div>`; })() : `<div class="tile"><span>Dibanding PO sebelumnya</span><b>-</b><small>Belum ada pembanding</small></div>`;
   const items = poSorted.filter(po => rangeIds.has(po.id)).map(po => { const os = live.filter(o => o.poId === po.id && inBasis(o));
     return { id:po.id, label:dShort(po.date).replace(/^\S+,?\s*/, ""), full:dLong(po.date), value:os.reduce((a, o) => a + foodOf(o), 0), count:os.length, dim:salesPo !== "semua" && salesPo !== po.id }; });

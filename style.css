@@ -1887,3 +1887,13 @@ a.side-brand:focus-visible,.ahead a.brandrow:focus-visible{outline:2px solid var
 .sheet-f .btn{gap:10px}
 .sheet-f .btn .subamt:empty{display:none}
 .sheet-f .btn .subamt{padding-left:10px;border-left:1px solid rgba(255,250,243,.45);font-variant-numeric:tabular-nums}
+/* === perbaikan audit 1 Des === */
+/* tombol aksi detail pesanan tidak keluar kartu di layar sempit */
+@media (max-width:600px){
+  #admin .odetail .acts .btn{min-width:0;min-height:40px;padding:8px 6px;font-size:13.5px;letter-spacing:-.005em}
+  #admin .odetail .acts .btn .ic{width:16px;height:16px;margin-right:5px;flex:none}
+  #admin .odetail .acts .btn:last-child:nth-child(odd){grid-column:1/-1}
+}
+/* tombol ajak teman menyingkir saat menggulir ke bawah atau mengetik */
+.fab-share{transition:transform .2s ease,opacity .2s ease,box-shadow .15s ease,bottom .2s ease}
+body.fab-hide .fab-share{opacity:0;transform:translateY(16px);pointer-events:none}
